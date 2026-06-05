@@ -1,8 +1,8 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, Medal, BarChart3, Download, Crown, Star, Swords, Castle, Bug } from 'lucide-react';
+import { Trophy, Medal, BarChart3, Download, Crown, Star, Bug } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { useGameStore } from '@/store/gameStore';
+import { useGameStore, useGameActions } from '@/store/gameStore';
 import { ELEMENT_CONFIGS } from '@/data/mockData';
 
 type TabKey = 'towerLevel' | 'creatureCollection' | 'arenaWinRate';
@@ -43,6 +43,11 @@ export default function Leaderboard() {
   const reportRef = useRef<HTMLDivElement>(null);
   const leaderboard = useGameStore((s) => s.leaderboard);
   const player = useGameStore((s) => s.player);
+  const { generateLeaderboard } = useGameActions();
+
+  useEffect(() => {
+    generateLeaderboard();
+  }, [generateLeaderboard]);
 
   const entries = leaderboard[activeTab];
   const valueLabel = activeTab === 'towerLevel' ? '层' : activeTab === 'creatureCollection' ? '种' : '%';

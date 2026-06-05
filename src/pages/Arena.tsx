@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Swords, Shield, Zap, Heart, Timer, Trophy, Skull, Sword } from 'lucide-react';
 import { useGameStore, useGameActions } from '@/store/gameStore';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Swords, Shield, Zap, Heart, Timer, Trophy, Skull, Sword, ArrowLeft } from 'lucide-react';
 import type { ElementType, ArenaPlayer } from '@/types';
 
 const ELEMENT_COLOR: Record<ElementType, string> = {
@@ -86,10 +86,15 @@ function PlayerPanel({ player, isOpponent }: { player: ArenaPlayer; isOpponent: 
           {player.skills.map((skill, i) => (
             <div
               key={i}
-              className={`flex items-center justify-between text-xs px-2 py-1 rounded border ${ELEMENT_BG[skill.element]}`}
+              className={`flex items-center justify-between text-xs px-2 py-1 rounded border ${ELEMENT_BG[skill.element]} ${skill.currentCooldown > 0 ? 'opacity-50' : ''}`}
             >
               <span className={ELEMENT_COLOR[skill.element]}>{skill.name}</span>
-              <span className="text-gray-400">伤害 {skill.damage}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-gray-400">伤害 {skill.damage}</span>
+                {skill.currentCooldown > 0 && (
+                  <span className="text-fire font-bold">{skill.currentCooldown}CD</span>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -137,7 +142,7 @@ export default function Arena() {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-bg-card rounded-xl p-4 border border-white/5 mb-6 flex items-center gap-6"
+        className="bg-bg-card rounded-xl p-4 border border-white/5 mb-6 flex items-center gap-6 flex-wrap"
       >
         <div className="flex items-center gap-2">
           <Trophy className="w-5 h-5 text-gold" />
@@ -249,10 +254,28 @@ export default function Arena() {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={() => actions.executeArenaRound()}
-              className="w-full py-3 rounded-xl bg-fire hover:bg-fire-light text-white font-bold text-lg shadow-lg shadow-fire/30"
+              className="w-full py-3 rounded-xl bg-fire hover:bg-fire-light text-white font-bold text-lg shadow-lg shadow-fire/30 mb-4"
             >
               执行回合
             </motion.button>
+
+            {match.battleLog.length > 0 && (
+              <div className="bg-bg-card rounded-xl p-4 border border-white/5 max-h-40 overflow-y-auto">
+                <p className="text-xs text-gray-500 mb-2 flex items-center gap-1">
+                  <Timer className="w-3 h-3" />战斗日志
+                </p>
+                <div className="space-y-1">
+                  {match.battleLog.slice().reverse().map((log, i) => (
+                    <div key={i} className="text-xs text-gray-400 border-b border-white/5 pb-1">
+                      <span className="text-frost">回合 {log.round}:</span>
+                      <span className="text-nature ml-2">[{log.p1Skill}] -{log.p1Damage}</span>
+                      <span className="text-gray-600 mx-1">vs</span>
+                      <span className="text-fire">[{log.p2Skill}] -{log.p2Damage}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -272,7 +295,7 @@ export default function Arena() {
               }`}
               style={isVictory ? { textShadow: '0 0 30px rgba(251,191,36,0.6)' } : { textShadow: '0 0 30px rgba(255,77,42,0.6)' }}
             >
-              {isVictory ? '胜利' : '败北'}
+              {isVictory ? '胜利！' : '败北...'}
             </motion.div>
 
             <div className="bg-bg-card rounded-xl p-5 border border-white/5 mb-4 w-full max-w-sm">
@@ -300,10 +323,11 @@ export default function Arena() {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => useGameStore.setState((s) => ({ arena: { ...s.arena, currentMatch: null } }))}
-              className="px-8 py-2.5 rounded-xl bg-bg-card hover:bg-bg-hover border border-white/10 text-gray-300 font-medium"
+              onClick={() => actions.endArenaMatch()}
+              className="px-8 py-2.5 rounded-xl bg-bg-card hover:bg-bg-hover border border-white/10 text-gray-300 font-medium flex items-center gap-2"
             >
-              返回
+              <ArrowLeft className="w-4 h-4" />
+              返回大厅
             </motion.button>
           </motion.div>
         )}

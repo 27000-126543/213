@@ -31,6 +31,8 @@ export interface ResearchTask {
   description: string;
   timeRemaining: number;
   totalTime: number;
+  investedFragments: number;
+  investedEssence: number;
 }
 
 export interface CultivationRoom {
@@ -115,6 +117,7 @@ export interface MarketListing {
   quantity: number;
   quality?: number;
   isMutated?: boolean;
+  creatureId?: string;
   listedAt: number;
 }
 
@@ -157,6 +160,15 @@ export interface ArenaMatch {
   isFinished: boolean;
   winner?: string;
   rewards: ArenaReward;
+  battleLog: BattleLogEntry[];
+}
+
+export interface BattleLogEntry {
+  round: number;
+  p1Skill: string;
+  p1Damage: number;
+  p2Skill: string;
+  p2Damage: number;
 }
 
 export interface ArenaReward {
@@ -226,6 +238,23 @@ export interface PlayerState {
   arenaLosses: number;
 }
 
+export interface GameNotification {
+  id: string;
+  type: 'success' | 'failure' | 'info' | 'mutation' | 'trade' | 'arena';
+  title: string;
+  message: string;
+  timestamp: number;
+}
+
+export interface OpponentTemplate {
+  id: string;
+  name: string;
+  avatar: string;
+  element: ElementType;
+  combatPower: number;
+  skills: { name: string; damage: number; cooldown: number; element: ElementType }[];
+}
+
 export interface GameState {
   player: PlayerState;
   zones: Record<ElementType, ElementZone>;
@@ -241,10 +270,12 @@ export interface GameState {
   };
   guild: Guild | null;
   currentStorm: ElementStorm | null;
+  stormCooldown: number;
   leaderboard: {
     towerLevel: LeaderboardEntry[];
     creatureCollection: LeaderboardEntry[];
     arenaWinRate: LeaderboardEntry[];
   };
   announcements: string[];
+  notifications: GameNotification[];
 }

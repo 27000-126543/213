@@ -1,6 +1,8 @@
-import { NavLink, useLocation, Outlet } from 'react-router-dom';
-import { Flame, Snowflake, Leaf, Moon, ShoppingBag, Swords, Castle, CloudLightning, Trophy, Home } from 'lucide-react';
-import { useGameStore } from '@/store/gameStore';
+import { useEffect } from 'react';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { useGameStore, useGameActions } from '@/store/gameStore';
+import { Home, Flame, Snowflake, Leaf, Moon, ShoppingBag, Swords, Castle, CloudLightning, Trophy, X, Bell, Check, Info, Coins, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const navItems = [
   { to: '/', icon: Home, label: '首页', color: 'text-gold', hoverBg: 'hover:bg-gold/10' },
@@ -15,10 +17,62 @@ const navItems = [
   { to: '/leaderboard', icon: Trophy, label: '排行榜', color: 'text-gold', hoverBg: 'hover:bg-gold/10' },
 ];
 
+const notificationIcons = {
+  success: Check,
+  failure: X,
+  mutation: Sparkles,
+  trade: Coins,
+  arena: Swords,
+  info: Info,
+};
+
+const notificationColors = {
+  success: 'text-green-400 bg-green-500/10 border-green-500/30',
+  failure: 'text-red-400 bg-red-500/10 border-red-500/30',
+  mutation: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
+  trade: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
+  arena: 'text-fire bg-fire/10 border-fire/30',
+  info: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
+};
+
+const elementColors = {
+  fire: 'text-fire bg-fire/15 border-fire/40',
+  frost: 'text-frost bg-frost/15 border-frost/40',
+  nature: 'text-nature bg-nature/15 border-nature/40',
+  shadow: 'text-shadow bg-shadow/15 border-shadow/40',
+};
+
 export default function Layout() {
   const location = useLocation();
+  const actions = useGameActions();
   const player = useGameStore((s) => s.player);
   const announcements = useGameStore((s) => s.announcements);
+  const notifications = useGameStore((s) => s.notifications);
+  const currentStorm = useGameStore((s) => s.currentStorm);
+
+  useEffect(() => {
+    const tickInterval = setInterval(() => {
+      actions.tick();
+    }, 1000);
+
+    const leaderboardInterval = setInterval(() => {
+      actions.generateLeaderboard();
+    }, 10000);
+
+    return () => {
+      clearInterval(tickInterval);
+      clearInterval(leaderboardInterval);
+    };
+  }, [actions]);
+
+  useEffect(() => {
+    notifications.forEach((notif) => {
+      const timer = setTimeout(() => {
+        actions.dismissNotification(notif.id);
+      }, 5000);
+      return () => clearTimeout(timer);
+    });
+  }, [notifications, actions]);
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -79,16 +133,30 @@ export default function Layout() {
               <p className="text-sm font-semibold text-slate-100">{player.name}</p>
               <p className="text-xs text-slate-400">Lv.{player.level}</p>
             </div>
+            {currentStorm && (
+              <div className={`ml-4 flex items-center gap-1.5 px-3 py-1 rounded-full border ${elementColors[currentStorm.type as keyof typeof elementColors]}`}>
+                <CloudLightning size={14} />
+                <span className="text-xs font-medium">{currentStorm.name}</span>
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5 bg-gold/10 border border-gold/30 rounded-full px-3 py-1">
               <span className="text-gold text-sm">💰</span>
               <span className="text-gold text-sm font-semibold">{player.gold.toLocaleString()}</span>
             </div>
+            <div className="relative">
+              <Bell size={20} className="text-slate-400" />
+              {notifications.length > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-fire text-white text-[10px] rounded-full flex items-center justify-center">
+                  {notifications.length}
+                </span>
+              )}
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto z-10 p-6">
+        <main className="flex-1 overflow-y-auto z-10 p-6 bg-bg-primary/50">
           <Outlet />
         </main>
 
@@ -99,6 +167,39 @@ export default function Layout() {
             ))}
           </div>
         </footer>
+      </div>
+
+      <div className="fixed top-20 right-4 z-50 flex flex-col gap-2 w-80">
+        <AnimatePresence>
+          {notifications.map((notif) => {
+            const Icon = notificationIcons[notif.type as keyof typeof notificationIcons] || Info;
+            const colorClass = notificationColors[notif.type as keyof typeof notificationColors] || notificationColors.info;
+            return (
+              <motion.div
+                key={notif.id}
+                initial={{ opacity: 0, x: 100, scale: 0.9 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 100, scale: 0.9 }}
+                transition={{ duration: 0.3 }}
+                className={`relative p-3 rounded-lg border backdrop-blur-sm ${colorClass} ${notif.type === 'mutation' ? 'shadow-lg shadow-purple-500/20' : ''}`}
+              >
+                <button
+                  onClick={() => actions.dismissNotification(notif.id)}
+                  className="absolute top-1.5 right-1.5 text-slate-400 hover:text-white transition-colors"
+                >
+                  <X size={14} />
+                </button>
+                <div className="flex items-start gap-2">
+                  <Icon size={18} className={notif.type === 'mutation' ? 'animate-pulse' : ''} />
+                  <div className="flex-1 pr-4">
+                    <p className="text-sm font-medium">{notif.title}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">{notif.message}</p>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
       </div>
     </div>
   );

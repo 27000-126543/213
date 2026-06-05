@@ -1,4 +1,4 @@
-import { ElementType, ElementTypeConfig } from '@/types';
+import { ElementType, ElementTypeConfig, OpponentTemplate } from '@/types';
 
 export const ELEMENT_CONFIGS: Record<ElementType, ElementTypeConfig> = {
   fire: {
@@ -135,3 +135,99 @@ export const MOCK_LEADERBOARD = {
     { rank: 8, playerId: 'p8', playerName: '翡翠巫师', avatar: '💚', value: 48, element: 'nature' as ElementType },
   ],
 };
+
+export const OPPONENT_POOL: OpponentTemplate[] = [
+  {
+    id: 'opp-1',
+    name: '暗影猎手·灭',
+    avatar: '🌑',
+    element: 'shadow',
+    combatPower: 3500,
+    skills: [
+      { name: '虚空裂隙', damage: 180, cooldown: 3, element: 'shadow' },
+      { name: '暗影吞噬', damage: 120, cooldown: 2, element: 'shadow' },
+      { name: '灵魂抽取', damage: 220, cooldown: 4, element: 'shadow' },
+    ],
+  },
+  {
+    id: 'opp-2',
+    name: '冰霜女王·凛',
+    avatar: '❄️',
+    element: 'frost',
+    combatPower: 3200,
+    skills: [
+      { name: '绝对零度', damage: 200, cooldown: 4, element: 'frost' },
+      { name: '冰封世界', damage: 160, cooldown: 3, element: 'frost' },
+      { name: '霜冻新星', damage: 130, cooldown: 2, element: 'frost' },
+    ],
+  },
+  {
+    id: 'opp-3',
+    name: '烈焰战神·炎',
+    avatar: '🔥',
+    element: 'fire',
+    combatPower: 3800,
+    skills: [
+      { name: '陨石坠落', damage: 240, cooldown: 4, element: 'fire' },
+      { name: '地狱之焰', damage: 170, cooldown: 3, element: 'fire' },
+      { name: '灼烧之环', damage: 110, cooldown: 2, element: 'fire' },
+    ],
+  },
+  {
+    id: 'opp-4',
+    name: '自然守护·森',
+    avatar: '🌿',
+    element: 'nature',
+    combatPower: 2800,
+    skills: [
+      { name: '生命绽放', damage: 150, cooldown: 3, element: 'nature' },
+      { name: '荆棘之墙', damage: 100, cooldown: 2, element: 'nature' },
+    ],
+  },
+  {
+    id: 'opp-5',
+    name: '雷霆审判者',
+    avatar: '⚡',
+    element: 'frost',
+    combatPower: 3600,
+    skills: [
+      { name: '暴风雪', damage: 190, cooldown: 3, element: 'frost' },
+      { name: '冰枪术', damage: 140, cooldown: 2, element: 'frost' },
+      { name: '极寒领域', damage: 230, cooldown: 5, element: 'frost' },
+    ],
+  },
+  {
+    id: 'opp-6',
+    name: '翡翠巫师',
+    avatar: '💚',
+    element: 'nature',
+    combatPower: 2600,
+    skills: [
+      { name: '大地震击', damage: 160, cooldown: 3, element: 'nature' },
+      { name: '再生之雨', damage: 90, cooldown: 2, element: 'nature' },
+    ],
+  },
+  {
+    id: 'opp-7',
+    name: '虚空行者',
+    avatar: '👁️',
+    element: 'shadow',
+    combatPower: 3900,
+    skills: [
+      { name: '虚空之门', damage: 210, cooldown: 4, element: 'shadow' },
+      { name: '暗影突袭', damage: 150, cooldown: 2, element: 'shadow' },
+      { name: '灵魂收割', damage: 250, cooldown: 5, element: 'shadow' },
+    ],
+  },
+  {
+    id: 'opp-8',
+    name: '极光猎手',
+    avatar: '🌌',
+    element: 'fire',
+    combatPower: 2200,
+    skills: [
+      { name: '烈焰风暴', damage: 130, cooldown: 3, element: 'fire' },
+      { name: '灼热射线', damage: 100, cooldown: 2, element: 'fire' },
+    ],
+  },
+];

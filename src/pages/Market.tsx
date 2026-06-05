@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { ShoppingBag, Search, Tag, TrendingUp, Coins, Plus } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useState, useMemo } from 'react';
 import { useGameStore, useGameActions } from '@/store/gameStore';
+import { motion } from 'framer-motion';
 import { ELEMENT_CONFIGS, MARKET_PRICE_HISTORY } from '@/data/mockData';
 import { calcSuggestedPrice } from '@/engine/calculations';
+import { ShoppingBag, Search, Tag, Coins, Plus, X } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 type FilterTab = 'all' | 'fragment' | 'recipe' | 'creature';
 
@@ -21,23 +21,21 @@ export default function Market() {
   const transactions = useGameStore((s) => s.transactions);
   const actions = useGameActions();
 
-  const [filter, setFilter] = useState<FilterTab>('all');
-  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
+  const [searchTerm, setSearchTerm] = useState('');
   const [showListModal, setShowListModal] = useState(false);
+  const [listItemType, setListItemType] = useState<'fragment' | 'recipe' | 'creature'>('fragment');
+  const [listPrice, setListPrice] = useState(100);
 
-  const filtered = market.filter((item) => {
-    if (filter !== 'all' && item.itemType !== filter) return false;
-    if (search && !item.itemName.includes(search) && !item.sellerName.includes(search)) return false;
-    return true;
-  });
+  const filteredListings = useMemo(() => {
+    return market.filter((item) => {
+      if (activeFilter !== 'all' && item.itemType !== activeFilter) return false;
+      if (searchTerm && !item.itemName.includes(searchTerm) && !item.sellerName.includes(searchTerm)) return false;
+      return true;
+    });
+  }, [market, activeFilter, searchTerm]);
 
-  const priceInRange = (item: typeof market[number]) => {
-    const avg = (item.suggestedMin + item.suggestedMax) / 2;
-    const range = calcSuggestedPrice(avg);
-    return item.price >= range.min && item.price <= range.max;
-  };
-
-  const qualityStars = (q: number) => {
+  const qualityToStars = (q: number) => {
     const full = Math.floor(q);
     const half = q - full >= 0.5 ? 1 : 0;
     return '★'.repeat(full) + (half ? '☆' : '') + '☆'.repeat(Math.max(0, 5 - full - half));
@@ -48,6 +46,25 @@ export default function Market() {
     if (diff < 60) return `${diff}分钟前`;
     if (diff < 1440) return `${Math.floor(diff / 60)}小时前`;
     return `${Math.floor(diff / 1440)}天前`;
+  };
+
+  const handleList = () => {
+    const elements: ('fire' | 'frost' | 'nature' | 'shadow')[] = ['fire', 'frost', 'nature', 'shadow'];
+    const randomElement = elements[Math.floor(Math.random() * 4)];
+    actions.listItemOnMarket({
+      id: `ml-${Date.now()}`,
+      itemType: listItemType,
+      itemName: listItemType === 'fragment' ? `${ELEMENT_CONFIGS[randomElement].name}碎片×10` : listItemType === 'recipe' ? '测试配方' : '测试生物',
+      element: randomElement,
+      price: listPrice,
+      suggestedMin: Math.floor(listPrice * 0.7),
+      suggestedMax: Math.ceil(listPrice * 1.3),
+      sellerId: player.id,
+      sellerName: player.name,
+      quantity: 1,
+      listedAt: Date.now(),
+    });
+    setShowListModal(false);
   };
 
   return (
@@ -67,9 +84,9 @@ export default function Market() {
         {FILTER_TABS.map((tab) => (
           <button
             key={tab.key}
-            onClick={() => setFilter(tab.key)}
+            onClick={() => setActiveFilter(tab.key)}
             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${
-              filter === tab.key
+              activeFilter === tab.key
                 ? 'bg-fire text-white shadow-lg shadow-fire/30'
                 : 'bg-bg-card text-gray-400 hover:bg-bg-hover'
             }`}
@@ -82,8 +99,8 @@ export default function Market() {
       <div className="relative mb-6">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
         <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="搜索物品或卖家..."
           className="w-full bg-bg-card rounded-lg pl-10 pr-4 py-2.5 text-sm outline-none border border-transparent focus:border-fire/40 transition-colors"
         />
@@ -92,9 +109,11 @@ export default function Market() {
       <div className="flex gap-6">
         <div className="flex-1">
           <div className="grid grid-cols-3 gap-4">
-            {filtered.map((item) => {
+            {filteredListings.map((item) => {
               const config = ELEMENT_CONFIGS[item.element];
-              const inRange = priceInRange(item);
+              const avg = (item.suggestedMin + item.suggestedMax) / 2;
+              const range = calcSuggestedPrice(avg);
+              const inRange = item.price >= range.min && item.price <= range.max;
               return (
                 <motion.div
                   key={item.id}
@@ -115,21 +134,16 @@ export default function Market() {
                       {config.name}
                     </span>
                   </div>
-
                   <div className="flex items-center gap-1 mb-1">
                     <Tag className="w-3.5 h-3.5 text-gray-500" />
-                    <span className="text-xs text-gray-500">
-                      {item.sellerName} · ×{item.quantity}
-                    </span>
+                    <span className="text-xs text-gray-500">{item.sellerName} · ×{item.quantity}</span>
                   </div>
-
                   {item.itemType === 'creature' && item.quality !== undefined && (
                     <div className="text-xs mb-1" style={{ color: config.color }}>
-                      {qualityStars(item.quality)}
+                      {qualityToStars(item.quality)}
                       {item.isMutated && <span className="ml-1 text-shadow font-bold">变异</span>}
                     </div>
                   )}
-
                   <div className="flex items-center gap-1 mb-3">
                     <Coins className="w-3.5 h-3.5 text-gold" />
                     <span className="text-gold font-bold">{item.price}</span>
@@ -137,11 +151,7 @@ export default function Market() {
                       {inRange ? '合理' : '偏离'}
                     </span>
                   </div>
-
-                  <div className="text-xs text-gray-600 mb-3">
-                    建议价: {item.suggestedMin} ~ {item.suggestedMax}
-                  </div>
-
+                  <div className="text-xs text-gray-600 mb-3">建议价: {item.suggestedMin} ~ {item.suggestedMax}</div>
                   <button
                     onClick={() => actions.buyFromMarket(item.id)}
                     disabled={player.gold < item.price}
@@ -157,8 +167,7 @@ export default function Market() {
               );
             })}
           </div>
-
-          {filtered.length === 0 && (
+          {filteredListings.length === 0 && (
             <div className="text-center text-gray-600 py-16">暂无符合条件的商品</div>
           )}
         </div>
@@ -166,7 +175,7 @@ export default function Market() {
         <div className="w-72 shrink-0">
           <div className="bg-bg-card rounded-xl p-4 border border-white/5 sticky top-4">
             <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-4 h-4 text-fire" />
+              <Tag className="w-4 h-4 text-fire" />
               <h3 className="font-semibold text-sm">7日均价走势</h3>
             </div>
             <ResponsiveContainer width="100%" height={200}>
@@ -207,9 +216,7 @@ export default function Market() {
                 <span className={`text-sm ${tx.isRare ? 'text-gold font-bold' : 'text-gray-300'}`}>
                   {tx.isRare && '✦ '}{tx.itemName}
                 </span>
-                <span className="text-xs text-gray-600">
-                  {tx.buyerName} ← {tx.sellerName}
-                </span>
+                <span className="text-xs text-gray-600">{tx.buyerName} ← {tx.sellerName}</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-gold text-sm font-medium">{tx.price} 金</span>
@@ -238,15 +245,50 @@ export default function Market() {
             className="bg-bg-card rounded-2xl p-6 w-96 border border-white/10"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-semibold mb-4">上架物品</h3>
-            <p className="text-gray-500 text-sm mb-6">选择要上架的物品，设置价格后即可发布到交易市场。</p>
-            <div className="text-center text-gray-600 text-sm py-8">功能开发中...</div>
-            <button
-              onClick={() => setShowListModal(false)}
-              className="w-full py-2 rounded-lg bg-bg-hover text-gray-400 hover:text-white transition-colors"
-            >
-              关闭
-            </button>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold">上架物品</h3>
+              <button onClick={() => setShowListModal(false)} className="text-gray-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="text-sm text-gray-400 mb-1 block">物品类型</label>
+                <select
+                  value={listItemType}
+                  onChange={(e) => setListItemType(e.target.value as 'fragment' | 'recipe' | 'creature')}
+                  className="w-full bg-bg-hover rounded-lg px-3 py-2 text-sm outline-none border border-white/10"
+                >
+                  <option value="fragment">元素碎片</option>
+                  <option value="recipe">配方卷轴</option>
+                  <option value="creature">培育生物</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-sm text-gray-400 mb-1 block">价格（金币）</label>
+                <input
+                  type="number"
+                  value={listPrice}
+                  onChange={(e) => setListPrice(Number(e.target.value))}
+                  className="w-full bg-bg-hover rounded-lg px-3 py-2 text-sm outline-none border border-white/10"
+                  min={1}
+                />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowListModal(false)}
+                className="flex-1 py-2 rounded-lg bg-bg-hover text-gray-400 hover:text-white transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleList}
+                className="flex-1 py-2 rounded-lg bg-fire hover:bg-fire-light text-white font-medium transition-colors"
+              >
+                确认上架
+              </button>
+            </div>
           </motion.div>
         </div>
       )}
